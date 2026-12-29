@@ -21,6 +21,10 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "theme": "cream",
   "minimalPrint": true,
   "foodBoxes": true,
+  "instructions": "",
+  "instructionsRu": "",
+  "instructionsRuFrom": "",
+  "instructionsRussian": false,
   "view": "week",
   "customStart": "",
   "customEnd": ""
@@ -634,9 +638,172 @@ function NotificationBell({ t }) {
   );
 }
 
+// ── Instructions: Russian translation and printed cover page ───────────────
+// The Russian text is out of date once the English it was made from changes.
+const russianIsOld = (t) => !!(t.instructionsRu || "").trim() && (t.instructionsRuFrom || "") !== (t.instructions || "");
+
+// Translate line by line, so the Russian keeps the same layout.
+async function translateLines(text, translate) {
+  const out = [];
+  for (const line of text.split("\n")) {
+    const lead = line.match(/^[\s•*–-]*/)[0];
+    const rest = line.slice(lead.length);
+    out.push(rest.trim() ? lead + (await translate(rest)) : line);
+  }
+  return out.join("\n");
+}
+
+// Chrome and Edge can translate on the device. Resolves to null if this browser can't.
+async function deviceTranslator(onProgress) {
+  if (!("Translator" in window)) return null;
+  const pair = { sourceLanguage: "en", targetLanguage: "ru" };
+  try {
+    if ((await window.Translator.availability(pair)) === "unavailable") return null;
+    return await window.Translator.create({
+      ...pair,
+      monitor: (m) => m.addEventListener("downloadprogress", (e) => onProgress(Math.round((e.loaded || 0) * 100))),
+    });
+  } catch (e) { return null; }
+}
+
+// The online service takes at most 500 bytes at a time: split at sentence
+// ends, or at spaces where a sentence is longer than that.
+function translationChunks(line, max = 450) {
+  const size = (s) => new TextEncoder().encode(s).length;
+  const chunks = [];
+  let cur = "";
+  for (const part of line.match(/[^.!?]+(?:[.!?]+(?!\s)[^.!?]*)*[.!?]*\s*|[.!?]+\s*/g) || [line]) {
+    for (const word of size(part) > max ? part.match(/\S+\s*|\s+/g) : [part]) {
+      if (cur && size(cur + word) > max) { chunks.push(cur); cur = ""; }
+      cur += word;
+    }
+  }
+  if (cur) chunks.push(cur);
+  return chunks;
+}
+async function translateOnline(line) {
+  const out = [];
+  for (const chunk of translationChunks(line)) {
+    const url = "https://api.mymemory.translated.net/get?mt=1&langpair=" + encodeURIComponent("en|ru") + "&q=" + encodeURIComponent(chunk.trim());
+    const res = await fetch(url, { referrerPolicy: "no-referrer", credentials: "omit" });
+    const data = await res.json();
+    // Other matches are phrases stored by its users, whose times and doses can differ.
+    const match = Number(data.responseStatus) === 200 && (data.matches || []).find((m) => m["created-by"] === "MT!");
+    if (!match || !match.translation) throw new Error("no translation");
+    out.push(match.translation);
+  }
+  return out.join(" ");
+}
+
+function useRussian(t, setTweak) {
+  const latest = React.useRef("");
+  latest.current = t.instructions || "";
+  const [busy, setBusy] = React.useState("");
+  const [error, setError] = React.useState("");
+  const translate = async () => {
+    const text = latest.current;
+    if (busy || !text.trim()) return;
+    setError("");
+    setBusy("Translating…");
+    try {
+      const device = await deviceTranslator((pct) => setBusy(pct < 100 ? `Downloading the translator (one time): ${pct}%` : "Translating…"));
+      if (!device && !window.confirm("This browser cannot translate by itself. Send the instructions text to the online service MyMemory (mymemory.translated.net) to translate it?\n\nIt may keep what you send, so leave out phone numbers and addresses.")) {
+        setError("Not translated. You can type the Russian text below, or open this page in Chrome or Edge on a computer.");
+        return;
+      }
+      const russian = await translateLines(text, device ? (line) => device.translate(line) : translateOnline);
+      if (device && device.destroy) device.destroy();
+      if (latest.current !== text) { setError("The English text changed while translating. Translate again."); return; }
+      setTweak({ instructionsRu: russian, instructionsRuFrom: text });
+    } catch (e) {
+      setError("Translation failed. Check your connection and try again, or type the Russian text below.");
+    } finally { setBusy(""); }
+  };
+  return { busy, error, translate };
+}
+
+function InstructionsForm({ t, setTweak, russian }) {
+  const on = !!t.instructionsRussian;
+  const hasText = !!(t.instructions || "").trim();
+  const hasRussian = !!(t.instructionsRu || "").trim();
+  const old = russianIsOld(t);
+  const label = { display: "flex", flexDirection: "column", gap: 4, fontSize: 11, color: "var(--ink-3)", letterSpacing: "0.04em", textTransform: "uppercase" };
+  const area = { padding: "8px 10px", height: "auto", borderRadius: 6, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", fontSize: 13, fontFamily: "inherit", resize: "vertical", textTransform: "none", letterSpacing: 0, minHeight: 220, lineHeight: 1.5 };
+  const hint = { fontSize: 12, lineHeight: 1.45, color: "var(--ink-2)" };
+  return (
+    <>
+      <label style={label}>English
+        <textarea rows="12" className="twk-field" data-instructions="" placeholder="Feeding, walks, medication tips, vet and emergency contacts…" value={t.instructions || ""} onChange={(e) => setTweak("instructions", e.target.value)} style={area} />
+      </label>
+      <div style={hint}>{hasText ? "Prints as a cover page before the schedule." : "When you add text, it prints as a cover page before the schedule."}</div>
+      <TweakToggle label="Translate to Russian" value={on} onChange={(v) => { setTweak("instructionsRussian", v); if (v && !hasRussian) russian.translate(); }} />
+      {on && <>
+        <div role="status" aria-live="polite" data-russian-status="" style={{ ...hint, fontWeight: russian.error || old ? 600 : 400 }}>
+          {russian.busy || russian.error
+            || (old ? "The English text has changed. Translate again to update the Russian."
+              : hasRussian ? "Both languages print on the cover page. This is a machine translation: have a Russian speaker check doses and times."
+              : hasText ? "Not translated yet. Only English will print." : "Add the English text first.")}
+        </div>
+        <label style={label}>Russian
+          <textarea rows="12" lang="ru" className="twk-field" data-instructions-ru="" value={t.instructionsRu || ""} onChange={(e) => setTweak(hasRussian ? { instructionsRu: e.target.value } : { instructionsRu: e.target.value, instructionsRuFrom: t.instructions || "" })} style={area} />
+        </label>
+        <button type="button" disabled={!!russian.busy || !hasText} onClick={() => { if (!hasRussian || window.confirm("Replace the Russian text with a new translation?")) russian.translate(); }}
+          style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--card)", color: "var(--ink)", fontSize: 12, fontWeight: 600, cursor: "pointer", opacity: russian.busy || !hasText ? 0.5 : 1 }}>{hasRussian ? "Translate again" : "Translate"}</button>
+      </>}
+    </>
+  );
+}
+
+function CoverPage({ t }) {
+  const english = (t.instructions || "").trim();
+  const russian = t.instructionsRussian ? (t.instructionsRu || "").trim() : "";
+  if (!english) return null;
+  return (
+    <section className="cover-page print-only" data-cover="">
+      <div className="cover-head">
+        {t.photo && <img src={t.photo} alt="" />}
+        <div>
+          <h1>{t.dogName ? `${t.dogName}’s instructions` : "Instructions"}</h1>
+          {russian && <div lang="ru">Инструкции</div>}
+        </div>
+      </div>
+      <div className={russian ? "cover-text cover-both" : "cover-text"}>
+        <div>{russian && <h2>English</h2>}<p>{english}</p></div>
+        {russian && <div lang="ru"><h2>Русский</h2><p>{russian}</p></div>}
+      </div>
+    </section>
+  );
+}
+
+// Use the largest text that keeps the cover on one sheet. Longer text prints
+// at a normal size on as many pages as it needs, so nothing is ever cut off.
+function fitCover(orientation) {
+  const cover = document.querySelector("[data-cover]");
+  if (!cover) return;
+  const wide = orientation === "landscape";
+  const copy = cover.cloneNode(true);
+  copy.classList.remove("print-only");
+  copy.removeAttribute("data-cover");
+  copy.style.cssText = `position:fixed;left:0;top:0;visibility:hidden;width:${wide ? 10.4 : 7.9}in`;
+  document.body.appendChild(copy);
+  const max = (wide ? 7.6 : 10.1) * 96;
+  let size = 13;
+  for (let s = 16; s >= 10; s -= 0.5) {
+    copy.style.setProperty("--cover-size", s + "px");
+    if (copy.offsetHeight <= max) { size = s; break; }
+  }
+  copy.remove();
+  document.documentElement.style.setProperty("--cover-size", size + "px");
+}
+// Also covers printing from the browser's own menu.
+window.addEventListener("beforeprint", () => fitCover(document.body.getAttribute("data-orient")));
+
 // @page can't be scoped by a selector, so the sheet orientation is swapped
 // in just before printing and removed afterwards.
-function printPage(orientation) {
+function printPage(orientation, t) {
+  if (t.instructionsRussian && (t.instructions || "").trim() && russianIsOld(t)
+    && !window.confirm("The Russian instructions are older than the English text. Print them anyway?")) return;
+  fitCover(orientation);
   const css = `@page { size: letter ${orientation}; margin: 0.3in; }`;
   // Some viewers (a claude.ai artifact among them) replace window.print with
   // one that opens nothing. There, save a printable copy of the view instead.
@@ -754,8 +921,8 @@ function Header({ t, setTweak, view, start, end, totals, onPrev, onNext, onToday
         )}
         <NotificationBell t={t} />
         <button style={hd.todayBtn} onClick={() => window.postMessage({ type: "__activate_edit_mode" }, "*")} aria-label="Settings">⚙ Settings</button>
-        <button style={hd.todayBtn} onClick={() => printPage("portrait")}>Print portrait</button>
-        <button style={hd.todayBtn} onClick={() => printPage("landscape")}>Print landscape</button>
+        <button style={hd.todayBtn} onClick={() => printPage("portrait", t)}>Print portrait</button>
+        <button style={hd.todayBtn} onClick={() => printPage("landscape", t)}>Print landscape</button>
       </div>
 
       <div className="print-only print-range">{label}</div>
@@ -1179,6 +1346,7 @@ function App() {
   const [t, setTweak] = useTweaks(SAMPLE.tweaks);
   const [log, setLog] = React.useState(SAMPLE.log);
   const [isSample, setIsSample] = React.useState(true);
+  const russian = useRussian(t, setTweak);
   const [settingsTab, setSettingsTab] = React.useState("settings");
   const [anchor, setAnchor] = React.useState(() => new Date());
   const [toast, setToast] = React.useState(null);
@@ -1346,6 +1514,8 @@ function App() {
   };
 
   return (
+    <>
+    <CoverPage t={t} />
     <div className="app" data-food-rows={t.foodBoxes ? "" : undefined} data-dense={((n) => n > 12 ? "max" : n > 6 ? "" : undefined)(slotsFromTweaks(t).length)}>
       <Header
         t={t} setTweak={setTweak}
@@ -1418,8 +1588,8 @@ function App() {
       <input ref={importRef} type="file" accept="application/json,.json" style={{ display: "none" }} onChange={(e) => { onImportFile(e.target.files && e.target.files[0]); e.target.value = ""; }} />
 
       <TweaksPanel title="Settings">
-        <div style={{ display: "flex", gap: 4, padding: 4, background: "var(--bg-2)", borderRadius: 10, border: "1px solid var(--line)", marginBottom: 4 }}>
-          {[{ id: "settings", label: "Settings" }, { id: "medications", label: "Medications" }, { id: "patient", label: "Patient" }].map(tab => (
+        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, padding: 4, background: "var(--bg-2)", borderRadius: 10, border: "1px solid var(--line)", marginBottom: 4 }}>
+          {[{ id: "settings", label: "Settings" }, { id: "medications", label: "Medications" }, { id: "patient", label: "Patient" }, { id: "instructions", label: "Instructions" }].map(tab => (
             <button key={tab.id} onClick={() => setSettingsTab(tab.id)} style={{ flex: 1, padding: "8px 10px", borderRadius: 7, border: "none", cursor: "pointer", background: settingsTab === tab.id ? "var(--card)" : "transparent", color: settingsTab === tab.id ? "var(--ink)" : "var(--ink-2)", fontFamily: "inherit", fontSize: 13, fontWeight: settingsTab === tab.id ? 600 : 500, boxShadow: settingsTab === tab.id ? "0 1px 2px oklch(0 0 0 / 0.06)" : "none", transition: "background 0.15s" }}>{tab.label}</button>
           ))}
         </div>
@@ -1677,6 +1847,14 @@ function App() {
             <button onClick={onExport} style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--ink)", color: "var(--bg)", fontSize: 12, fontWeight: 600, cursor: "pointer", letterSpacing: "0.02em" }}>Export history file</button>
           </div>
         </>)}
+        {settingsTab === "instructions" && (<>
+          <TweakSection label="Instructions">
+            <InstructionsForm t={t} setTweak={setTweak} russian={russian} />
+          </TweakSection>
+          <div style={{ display: "flex", justifyContent: "flex-end", paddingTop: 4 }}>
+            <button onClick={onExport} style={{ padding: "7px 14px", borderRadius: 8, border: "1px solid var(--line)", background: "var(--ink)", color: "var(--bg)", fontSize: 12, fontWeight: 600, cursor: "pointer", letterSpacing: "0.02em" }}>Export history file</button>
+          </div>
+        </>)}
       </TweaksPanel>
       {toast && toast.kind === "saved" && (
         <div className="no-print" role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--ink)", color: "var(--bg)", boxShadow: "0 8px 24px oklch(0 0 0 / 0.18)", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>
@@ -1695,17 +1873,29 @@ function App() {
         </div>
       )}
     </div>
+    </>
   );
 }
 
 // Print-only layout for a custom date range: equal boxes that fill the sheet.
-// Portrait puts one day on each line, landscape two. Up to 62 days per page,
-// or 21 with food boxes so there is room to write; longer ranges are split
-// evenly, with the same box size on every page.
-function CustomPrintSheet({ t, log, days }) {
+// Portrait puts one day on each line, landscape two. Without food boxes, up to
+// 62 days per page, split evenly. With them there is room to write: 21 days per
+// page (24 in landscape), and each page is filled before the next one starts.
+// Both sheets are rendered; the print orientation decides which one shows.
+function CustomPrintSheet(props) {
+  return (
+    <div data-custom-print="">
+      <CustomPrintPages {...props} sheet="portrait" />
+      <CustomPrintPages {...props} sheet="landscape" />
+    </div>
+  );
+}
+function CustomPrintPages({ t, log, days, sheet }) {
   const slots = slotsFromTweaks(t);
-  const pageCount = Math.max(1, Math.ceil(days.length / (t.foodBoxes ? 21 : 62)));
-  const perPage = Math.ceil(days.length / pageCount);
+  const fill = t.foodBoxes && slots.length <= 6;
+  const most = !t.foodBoxes ? 62 : fill && sheet === "landscape" ? 24 : 21;
+  const pageCount = Math.max(1, Math.ceil(days.length / most));
+  const perPage = fill && (pageCount > 1 || sheet === "landscape") ? most : Math.ceil(days.length / pageCount);
   const pages = Array.from({ length: pageCount }, (_, i) => days.slice(i * perPage, (i + 1) * perPage));
   const size = { "--rows-p": perPage, "--rows-l": Math.ceil(perPage / 2), "--doses": slots.length || 1 };
   const dow = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
@@ -1716,7 +1906,7 @@ function CustomPrintSheet({ t, log, days }) {
     </div>
   );
   return (
-    <div data-custom-print="" style={size}>
+    <div data-sheet={sheet} style={size}>
       {pages.map((page, i) => (
         <section className="cps-page" key={i}>
           <div className="cps-title">

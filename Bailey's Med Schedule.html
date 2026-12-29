@@ -150,6 +150,10 @@
   /* ── Print: week and month fill exactly one sheet, either way up ────── */
   @media print {
     .print-only { display: block; }
+    .cover-page { break-after: page; }
+    .twk-panel { display: none !important; }
+    body[data-orient="landscape"] [data-sheet="portrait"],
+    body:not([data-orient="landscape"]) [data-sheet="landscape"] { display: none; }
     html body[data-view="week"] .app {
       height: 10.3in; padding: 0 !important; overflow: hidden;
       display: flex; flex-direction: column; gap: 6px;
@@ -685,6 +689,14 @@
     body[data-orient="landscape"] .cps-heads > :nth-child(2) { display: grid; }
     body[data-orient="landscape"] .cps-days { grid-template-rows: repeat(var(--rows-l), minmax(0, 1fr)); grid-auto-flow: column; }
   }
+  .cover-page { box-sizing: border-box; color: #111; font-family: var(--sans); font-size: var(--cover-size, 12px); line-height: 1.45; }
+  .cover-head { display: flex; align-items: center; gap: 14px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid #222; }
+  .cover-head img { width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+  .cover-head h1 { margin: 0; font-family: var(--serif); font-size: 26px; font-weight: 500; line-height: 1.2; }
+  .cover-head [lang] { font-size: 16px; line-height: 1.3; }
+  .cover-both { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 24px; }
+  .cover-both h2 { margin: 0 0 6px; font-size: 1em; font-weight: 700; }
+  .cover-text p { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
 </style>
 
 <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
