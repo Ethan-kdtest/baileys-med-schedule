@@ -10,9 +10,10 @@
 `index.html` is not rebuilt automatically when you edit the source files.
 
 ## Printing
-- Week: one line per day, portrait.
-- Month: portrait or landscape, filling a letter page, with medication icons.
-- Custom range: one day per line (portrait) or two (landscape), up to 62 days per page.
+All views print on US Letter paper, portrait or landscape.
+- Week and Month: one page.
+- Custom range: up to 62 days per page, with each medication's icon in its boxes.
+- Settings > Medications > Print color fills a medication's boxes with a light tint in the Month and Custom printouts. The default is blank.
 
 Where the browser blocks the print window, Print downloads a printable HTML copy instead.
 

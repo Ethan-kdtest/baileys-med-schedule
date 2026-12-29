@@ -62,6 +62,20 @@ const MED_ICONS = [
   { id: "liquid",  label: "Liquid" },
   { id: "cross",   label: "Other" },
 ];
+// Optional colour per medication, printed behind its boxes (month and custom).
+const MED_COLORS = ["#ffd6a5", "#fdffb6", "#caffbf", "#a0e7f5", "#bdb2ff", "#ffc6e0"];
+// Any color is mixed with white until it is light enough for pen marks to show.
+const printTint = (color) => {
+  if (!/^#[0-9a-f]{6}$/i.test(color || "")) return "";
+  const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  const lum = rgb[0] * 0.299 + rgb[1] * 0.587 + rgb[2] * 0.114;
+  const mix = Math.min(1, 28 / Math.max(1, 255 - lum));
+  return "#" + rgb.map((c) => Math.round(255 - (255 - c) * mix).toString(16).padStart(2, "0")).join("");
+};
+const medColorProps = (color) => {
+  const tint = printTint(color);
+  return tint ? { "data-med-color": "", style: { "--med": tint } } : {};
+};
 function MedIcon({ type, size = 18, color = "currentColor" }) {
   const s = size;
   if (type === "pill") {
@@ -737,15 +751,11 @@ function Header({ t, setTweak, view, start, end, totals, onPrev, onNext, onToday
         )}
         <NotificationBell t={t} />
         <button style={hd.todayBtn} onClick={() => window.postMessage({ type: "__activate_edit_mode" }, "*")} aria-label="Settings">⚙ Settings</button>
-        {view !== "week" ? (
-          <React.Fragment>
-            <button style={hd.todayBtn} onClick={() => printPage("portrait")}>Print portrait</button>
-            <button style={hd.todayBtn} onClick={() => printPage("landscape")}>Print landscape</button>
-          </React.Fragment>
-        ) : (
-          <button style={hd.todayBtn} onClick={() => printPage("portrait")}>Print</button>
-        )}
+        <button style={hd.todayBtn} onClick={() => printPage("portrait")}>Print portrait</button>
+        <button style={hd.todayBtn} onClick={() => printPage("landscape")}>Print landscape</button>
       </div>
+
+      <div className="print-only print-range">{label}</div>
 
       <div style={hd.progressWrap}>
         <ProgressBar value={pct} given={medsUsed} total={medsTotal} view={view} label={label} />
@@ -794,7 +804,7 @@ function PatientBanner({ t }) {
   if (t.allergies) parts.push({ k: "allergies", v: `Allergies: ${t.allergies}`, warn: true });
   if (parts.length === 0) return null;
   return (
-    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px", padding: "10px 16px", borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", marginBottom: 12, fontSize: 13, color: "var(--ink-2)", lineHeight: 1.4 }}>
+    <div data-patient-banner="" style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "6px 10px", padding: "10px 16px", borderRadius: 12, background: "var(--card)", border: "1px solid var(--line)", marginBottom: 12, fontSize: 13, color: "var(--ink-2)", lineHeight: 1.4 }}>
       <span style={{ display: "inline-flex", flexShrink: 0, marginRight: 4 }}>
         <Avatar photo={t.photo} avatarId={t.avatarId} size={56} />
       </span>
@@ -979,7 +989,7 @@ function DayRow({ date, isToday, log, onToggle, onSetTime, onNote, t }) {
     <div className="day-row" data-tinted={isToday ? "" : undefined} data-today-row={isToday ? "" : undefined} style={{ ...dr.row, ...(isToday ? dr.todayRow : {}) }}>
       <div style={dr.dateCol}>
         {isToday && <div style={dr.todayPip} data-today-pip="">Today</div>}
-        <div style={dr.dow}>{DAYS_LONG[date.getDay()]}</div>
+        <div style={dr.dow} data-short={DAYS_SHORT[date.getDay()]}>{DAYS_LONG[date.getDay()]}</div>
         <div style={dr.dnum}>
           <span style={{ fontFamily: "var(--serif)", fontSize: 32, fontWeight: 400, lineHeight: 1 }}>{date.getDate()}</span>
           <span style={{ fontFamily: "var(--mono)", fontSize: 11, color: "var(--ink-3)", marginLeft: 8 }}>{MONTHS_SHORT[date.getMonth()].toUpperCase()}</span>
@@ -1010,12 +1020,14 @@ function DayRow({ date, isToday, log, onToggle, onSetTime, onNote, t }) {
         </button>
         {(noteOpen || dayState.note) && (
           <textarea
+            className="no-print"
             style={dr.noteInput}
             value={dayState.note || ""}
             placeholder="e.g. ate well, slight limp, vet call…"
             onChange={(e) => onNote(dayKey, "set", e.target.value)}
           />
         )}
+        {dayState.note && <div className="print-only print-note">Note: {dayState.note}</div>}
       </div>
     </div>
   );
@@ -1330,7 +1342,7 @@ function App() {
   };
 
   return (
-    <div className="app">
+    <div className="app" data-dense={((n) => n > 12 ? "max" : n > 6 ? "" : undefined)(slotsFromTweaks(t).length)}>
       <Header
         t={t} setTweak={setTweak}
         view={view} start={start} end={end}
@@ -1487,6 +1499,20 @@ function App() {
                     </button>
                   );
                 })}
+              </div>
+              <div data-med-color-row="" style={{ display: "flex", gap: 3, alignItems: "center", flexWrap: "wrap" }}>
+                <span style={{ fontSize: 10, color: "var(--ink-3)", marginRight: 4 }}>Print color</span>
+                {["", ...MED_COLORS].map((c) => {
+                  const active = (m.color || "") === c;
+                  return (
+                    <button key={c || "none"} type="button" title={c ? "Use " + c : "Blank (no color)"} aria-label={c ? "Print color " + c : "Blank, no print color"} aria-pressed={active}
+                      onClick={() => { const next = [...t.medicines]; next[i] = { ...m, color: c }; setTweak("medicines", next); }}
+                      style={{ width: c ? 18 : 36, height: 20, borderRadius: 6, padding: 0, cursor: "pointer", fontSize: 10, lineHeight: 1, color: "var(--ink-3)", background: printTint(c) || "var(--card)", border: active ? "2px solid var(--ink)" : "1px solid var(--line)" }}>{c ? "" : "Blank"}</button>
+                  );
+                })}
+                <input type="color" title="Pick any color" aria-label={"Pick any print color for " + m.name} value={m.color || "#ffffff"}
+                  onChange={(e) => { const next = [...t.medicines]; next[i] = { ...m, color: e.target.value }; setTweak("medicines", next); }}
+                  style={{ width: 24, height: 22, padding: 0, border: m.color && !MED_COLORS.includes(m.color) ? "2px solid var(--ink)" : "1px solid var(--line)", borderRadius: 6, background: "transparent", cursor: "pointer" }} />
               </div>
               <div style={{ display: "flex", gap: 6 }}>
                 <label style={{ flex: 1, fontSize: 10, color: "var(--ink-3)", display: "flex", flexDirection: "column", gap: 2 }}>Start time
@@ -1648,16 +1674,16 @@ function App() {
         </>)}
       </TweaksPanel>
       {toast && toast.kind === "saved" && (
-        <div role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--ink)", color: "var(--bg)", boxShadow: "0 8px 24px oklch(0 0 0 / 0.18)", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>
+        <div className="no-print" role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--ink)", color: "var(--bg)", boxShadow: "0 8px 24px oklch(0 0 0 / 0.18)", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>
           <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, background: "oklch(0.7 0.12 145)", color: "oklch(0.18 0.04 60)", borderRadius: 999, fontWeight: 700, flexShrink: 0 }}>✓</span>
           <span>{toast.message || "Saved"}</span>
         </div>
       )}
       {toast && toast.kind === "error" && (
-        <div role="alert" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, padding: "12px 16px", borderRadius: 12, background: "oklch(0.45 0.16 25)", color: "white", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>{toast.message}</div>
+        <div className="no-print" role="alert" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, padding: "12px 16px", borderRadius: 12, background: "oklch(0.45 0.16 25)", color: "white", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>{toast.message}</div>
       )}
       {toast && toast.kind === "empty" && (
-        <div role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--ink)", color: "var(--bg)", boxShadow: "0 8px 24px oklch(0 0 0 / 0.18)", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>
+        <div className="no-print" role="status" aria-live="polite" style={{ position: "fixed", left: "50%", bottom: 24, transform: "translateX(-50%)", zIndex: 9999, display: "flex", alignItems: "center", gap: 12, padding: "12px 16px", borderRadius: 12, background: "var(--ink)", color: "var(--bg)", boxShadow: "0 8px 24px oklch(0 0 0 / 0.18)", fontSize: 14, maxWidth: "min(440px, 90vw)" }}>
           <span aria-hidden="true" style={{ display: "inline-flex", alignItems: "center", justifyContent: "center", width: 20, height: 20, background: "oklch(0.85 0.18 90)", color: "oklch(0.18 0.04 60)", borderRadius: 4, fontWeight: 700, flexShrink: 0 }}>!</span>
           <span><strong style={{ fontWeight: 600 }}>{toast.med}</strong> is finished. Refill it in the ⚙ Settings panel before logging more doses.</span>
           <button onClick={() => setToast(null)} style={{ background: "transparent", border: "none", color: "var(--bg-2)", cursor: "pointer", fontSize: 18, lineHeight: 1, padding: 0, marginLeft: 4 }} aria-label="Dismiss">×</button>
@@ -1702,9 +1728,10 @@ function CustomPrintSheet({ t, log, days }) {
                     const dose = state[s.id];
                     const given = !!(dose && dose.given);
                     return (
-                      <span className="cps-box" key={s.id}>
+                      <span className="cps-box" key={s.id} data-given={given ? "" : undefined} {...medColorProps(((t.medicines || []).find((m) => m.id === s.medId) || {}).color)}>
+                        <b className="cps-icon"><MedIcon type={((t.medicines || []).find((m) => m.id === s.medId) || {}).icon || "capsule"} size={11} /></b>
                         <span>{formatTime12(scheduledHMFor(s, t))}</span>
-                        <i>{given ? "✓ " + (dose.at ? formatTime12(dose.at) : "") : ""}</i>
+                        <i>{given ? "✓ " + formatTime12(dose.at || scheduledHMFor(s, t)) : ""}</i>
                       </span>
                     );
                   })}
@@ -1770,7 +1797,7 @@ function MonthView({ t, log, days, monthStart, monthEnd, todayIso, onToggle }) {
     ? ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
     : ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
   const slotMini = [];
-  for (const m of (t.medicines || [])) medDoseTimes(m).forEach((hm, i) => slotMini.push({ id: `${m.id}-${i}`, hm, name: m.name, icon: m.icon || "capsule" }));
+  for (const m of (t.medicines || [])) medDoseTimes(m).forEach((hm, i) => slotMini.push({ id: `${m.id}-${i}`, hm, name: m.name, icon: m.icon || "capsule", color: m.color }));
   slotMini.sort((a, b) => a.hm.localeCompare(b.hm));
   return (
     <section className="month-grid" data-month-grid="">
@@ -1793,6 +1820,7 @@ function MonthView({ t, log, days, monthStart, monthEnd, todayIso, onToggle }) {
                     return (
                       <button
                         key={s.id}
+                        {...medColorProps(s.color)}
                         className={`month-dose${given ? " on" : ""}`}
                         onClick={() => onToggle(key, s.id)}
                         data-cell-given={given ? "" : undefined}
