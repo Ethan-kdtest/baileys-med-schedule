@@ -262,14 +262,14 @@
     /* Custom range: many doses a day need the full sheet width per day. */
     html .cps-box { gap: 2px; justify-content: flex-start; }
     html .cps-icon { display: inline-flex; flex: none; }
-    html .cps-box > i { margin-left: auto; }
+    html .cps-box i { margin-left: auto; }
     html body .app[data-dense] .cps-icon svg { width: 8px; height: 8px; }
     html body .app[data-dense="max"] .cps-icon svg { width: 6px; height: 6px; }
-    html .cps-box > * { white-space: nowrap; }
+    html .cps-top > * { white-space: nowrap; }
     html body[data-orient="landscape"] .cps-box { font-size: 8px; padding: 0 3px; }
-    html body[data-orient="landscape"] .cps-box[data-given] > span { display: none; }
+    html body[data-orient="landscape"] .cps-box[data-given] .cps-time { display: none; }
     html body .app[data-dense] .cps-box { font-size: 7.5px; padding: 0 2px; }
-    html body .app[data-dense] .cps-box[data-given] > span { display: none; }
+    html body .app[data-dense] .cps-box[data-given] .cps-time { display: none; }
     html body .app[data-dense] .cps-head { font-size: 6.5px; letter-spacing: -0.02em; }
     html body .app[data-dense="max"] .cps-box { font-size: 5.5px; padding: 0 1px; gap: 1px; letter-spacing: -0.02em; }
     html body .app[data-dense="max"] .cps-head { font-size: 5.5px; }
@@ -282,32 +282,72 @@
     /* Browsers drop backgrounds when printing; keep the "given" tick visible. */
     html body [data-check-pill] { background: #222 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
-    /* Blank boxes for writing in when he was fed */
-    html .cps-line[data-food] { grid-template-rows: minmax(0, 1fr) minmax(0, 1.25fr); }
-    html .app[data-food-rows] .cps-days { row-gap: 4px !important; }
-    html .cps-food-label { display: flex; align-items: center; justify-content: flex-end; padding-right: 4px; font-size: 8px; color: #444; }
-    html .cps-food, html .print-food, html .month-food { border: 1px solid #777; border-radius: 3px; background: white; }
-    html body[data-view="week"] .app[data-food-rows] .day-row > :nth-child(2) > div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-    html body[data-view="week"] .app[data-food-rows] .day-row [data-dose-cell] { height: auto !important; flex: 1 0 auto; }
-    html body[data-view="week"] .print-food { flex: 1 0 17px; max-height: 32px; }
-    html body[data-view="week"] .app[data-food-rows] .day-row > :first-child { position: relative; }
-    html body[data-view="week"] .app[data-food-rows] .day-row > :first-child::after { content: "Food"; position: absolute; right: 0; bottom: 3px; font-size: 8px; color: #444; }
-    html body[data-view="month"] .month-food { grid-column: 1 / -1; min-height: 0; padding: 0 3px; font-size: 7px; line-height: 1.3; color: #444; overflow: hidden; }
+    /* One box per dose: pill and time on the first line, "Food:" with blank
+       space for writing on the second. */
+    html .cps-top { display: flex; align-items: center; gap: 2px; flex: 1; min-width: 0; }
+    html .cps-name { font-style: normal; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+    html .cps-food, html .print-food, html .dose-food { font-size: 8px; line-height: 1; color: #333; text-align: left; white-space: nowrap; }
+    html .app[data-food-rows] .cps-days { row-gap: 3px !important; }
+    html .app[data-food-rows] .cps-box { flex-direction: column; align-items: stretch; gap: 4px; padding-top: 4px; }
+    html .app[data-food-rows] .cps-top { flex: none; }
+    html .app[data-food-rows] .cps-box[data-given] .cps-time { display: none; }
+    html .app[data-food-rows][data-dense] .cps-box { padding-top: 1px; gap: 1px; }
+    html .app[data-food-rows][data-dense] .cps-name { display: none; }
+    html .app[data-dense] .cps-food { font-size: 6px; }
+    html body[data-orient="landscape"] .app[data-food-rows][data-dense] .cps-days { row-gap: 1px !important; }
 
-    /* Room for the food boxes: the rows already show every dose time. */
-    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-schedule-grid],
-    html body[data-view="week"] .app[data-food-rows][data-dense] [data-schedule-grid],
+    html body[data-view="week"] .app[data-food-rows] [data-schedule-grid],
+    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-progress-row],
+    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-stats],
+    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-schedule-card] > div:first-child,
     html body[data-view="week"] .app[data-food-rows][data-dense] [data-stats] { display: none !important; }
     html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-schedule-card] > div:nth-child(2) { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows][data-dense] [data-schedule-card] > div:first-child { display: none !important; }
-    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows][data-dense] .print-food { flex-basis: 13px; }
-    html body[data-view="week"][data-orient="landscape"] .app[data-food-rows] [data-progress-row] { display: none !important; }
     html body[data-view="week"][data-orient="landscape"] .app[data-food-rows][data-dense="max"] .print-note { max-height: 1.2em; }
-    html body[data-orient="landscape"] .app[data-food-rows][data-dense] .cps-days { row-gap: 1px !important; }
-    html body[data-orient="landscape"] .app[data-food-rows][data-dense] .cps-line { row-gap: 1px; }
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .day-row [data-dose-cell] {
+      flex-direction: row !important; flex-wrap: wrap !important; align-items: center !important; align-content: flex-start !important;
+      justify-content: flex-start !important; gap: 5px 6px !important; padding-top: 5px !important; min-height: 42px !important;
+    }
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .day-row [data-time-row] { flex: 1 1 auto !important; min-width: 0; max-width: 100%; }
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .print-food { flex: 0 0 100%; }
+    html body[data-view="week"] .app[data-food-rows][data-dense] .day-row [data-dose-cell] { justify-content: flex-start; min-height: 42px !important; }
+    html body[data-view="week"] .app[data-dense] .print-food { font-size: 6.5px; }
+
+    html .month-food { grid-column: 1 / -1; min-height: 0; padding: 0 3px; font-size: 7px; line-height: 1.3; color: #333; overflow: hidden; border: 1px solid #777; border-radius: 3px; background: white; }
+    html .app:not([data-dense]) .month-food, html .app[data-dense] .dose-food { display: none; }
+    html body[data-view="month"] .app[data-food-rows]:not([data-dense]) .month-dose { flex-wrap: wrap; align-content: flex-start; gap: 0 3px; padding: 1px 4px 0; line-height: 1; }
+    html .dose-food { order: 1; flex: 0 0 100%; font-size: 7px; padding-top: 1px; }
+    html body[data-view="month"][data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .month-dose { padding-top: 0; }
     html body[data-view="month"] .app[data-food-rows][data-dense="max"] .month-dose { font-size: 5.5px; border-width: 0.5px; }
     html body[data-view="month"] .app[data-food-rows][data-dense="max"] .month-dose::after,
     html body[data-view="month"] .app[data-food-rows][data-dense="max"] .month-dose [data-check-pill] { width: 5px !important; height: 5px !important; }
+
+    /* Larger icons */
+    html body .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 20px; height: 20px; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 17px; height: 17px; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-top { gap: 3px; }
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .day-row [data-dose-cell] > :first-child svg { width: 20px !important; height: 20px !important; }
+    html body[data-view="month"] .app[data-food-rows]:not([data-dense]) .month-dose { position: relative; padding-left: 24px; }
+    html body[data-view="month"] .app[data-food-rows]:not([data-dense]) .month-dose-icon { position: absolute; left: 3px; top: 50%; transform: translateY(-50%); }
+    html body[data-view="month"] .app[data-food-rows]:not([data-dense]) .month-dose-icon svg { width: 18px !important; height: 18px !important; }
+    html body[data-view="month"][data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .month-dose-icon svg { width: 17px !important; height: 17px !important; }
+
+    html body[data-view="month"][data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .month-dose::after { width: 8px !important; height: 8px !important; box-sizing: border-box; }
+
+    /* Landscape custom range: large icon, with the name above the time so neither is cut off */
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5px; row-gap: 2px; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-icon { grid-row: 1 / 3; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 22px; height: 22px; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top i { margin-left: 0; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top i:empty { display: none; }
+    /* Week: a late dose's given time sits at the end of the "Food:" line */
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .day-row [data-time-sched] { display: none !important; }
+    html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .print-food[data-given-at]::after { content: attr(data-given-at); float: right; }
+
+    html body[data-view="week"][data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .day-row [data-dose-cell] { column-gap: 3px !important; padding-left: 5px !important; padding-right: 4px !important; }
+    html body[data-view="week"][data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .day-row [data-dose-cell] > :first-child,
+    html body[data-view="week"][data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .day-row [data-time-row] { gap: 4px !important; }
+
+    html body.minimal-print[data-view="week"][data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .day-row [data-time-main] { font-size: 13px !important; }
 
     /* Medication colour, chosen in Settings → Medications */
     html body[data-view="month"] .month-dose[data-med-color],

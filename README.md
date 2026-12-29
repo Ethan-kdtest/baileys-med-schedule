@@ -12,8 +12,8 @@
 ## Printing
 All views print on US Letter paper, portrait or landscape.
 - Week and Month: one page.
-- Custom range: up to 31 days per page, with each medication's icon in its boxes.
-- Blank food boxes are printed for writing in feedings. Turn them off in Settings > Print to fit up to 62 days of a custom range per page.
+- Custom range: up to 21 days per page, with each medication's icon in its boxes.
+- Each dose box has a "Food:" line with blank space for writing in feedings. Turn them off in Settings > Print to fit up to 62 days of a custom range per page.
 - Settings > Medications > Print color fills a medication's boxes with a light tint in the Month and Custom printouts. The default is blank.
 
 Where the browser blocks the print window, Print downloads a printable HTML copy instead.

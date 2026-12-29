@@ -1120,6 +1120,7 @@ function DoseCell({ date, slot, t, state, onToggle, onSetTime }) {
           )}
           <span className="print-checkbox" aria-hidden="true" />
         </div>
+        {t.foodBoxes && <div className="print-only print-food" data-given-at={given && state.at && state.at !== scheduledHM ? "given " + formatTime12(state.at) : undefined}>Food:</div>}
       </button>
 
       {popOpen && (
@@ -1136,7 +1137,6 @@ function DoseCell({ date, slot, t, state, onToggle, onSetTime }) {
           </button>
         </div>
       )}
-      {t.foodBoxes && <div className="print-only print-food" />}
     </div>
   );
 }
@@ -1700,11 +1700,11 @@ function App() {
 
 // Print-only layout for a custom date range: equal boxes that fill the sheet.
 // Portrait puts one day on each line, landscape two. Up to 62 days per page,
-// or 31 with food boxes so there is room to write; longer ranges are split
+// or 21 with food boxes so there is room to write; longer ranges are split
 // evenly, with the same box size on every page.
 function CustomPrintSheet({ t, log, days }) {
   const slots = slotsFromTweaks(t);
-  const pageCount = Math.max(1, Math.ceil(days.length / (t.foodBoxes ? 31 : 62)));
+  const pageCount = Math.max(1, Math.ceil(days.length / (t.foodBoxes ? 21 : 62)));
   const perPage = Math.ceil(days.length / pageCount);
   const pages = Array.from({ length: pageCount }, (_, i) => days.slice(i * perPage, (i + 1) * perPage));
   const size = { "--rows-p": perPage, "--rows-l": Math.ceil(perPage / 2), "--doses": slots.length || 1 };
@@ -1728,21 +1728,23 @@ function CustomPrintSheet({ t, log, days }) {
             {page.map((d) => {
               const state = log[isoDay(d)] || {};
               return (
-                <div className="cps-line" data-food={t.foodBoxes ? "" : undefined} key={isoDay(d)}>
+                <div className="cps-line" key={isoDay(d)}>
                   <span className="cps-date">{dow[d.getDay()]} {MONTHS_SHORT[d.getMonth()]} {d.getDate()}</span>
                   {slots.map((s) => {
                     const dose = state[s.id];
                     const given = !!(dose && dose.given);
                     return (
                       <span className="cps-box" key={s.id} data-given={given ? "" : undefined} {...medColorProps(((t.medicines || []).find((m) => m.id === s.medId) || {}).color)}>
+                        <span className="cps-top">
                         <b className="cps-icon"><MedIcon type={((t.medicines || []).find((m) => m.id === s.medId) || {}).icon || "capsule"} size={11} /></b>
-                        <span>{formatTime12(scheduledHMFor(s, t))}</span>
+                        {t.foodBoxes && <em className="cps-name">{medNameFor(s, t)}</em>}
+                        <span className="cps-time">{formatTime12(scheduledHMFor(s, t))}</span>
                         <i>{given ? "✓ " + formatTime12(dose.at || scheduledHMFor(s, t)) : ""}</i>
+                        </span>
+                        {t.foodBoxes && <span className="cps-food">Food:</span>}
                       </span>
                     );
                   })}
-                  {t.foodBoxes && <span className="cps-food-label">Food</span>}
-                  {t.foodBoxes && slots.map((s) => <span className="cps-food" key={s.id + "-food"} />)}
                 </div>
               );
             })}
@@ -1837,6 +1839,7 @@ function MonthView({ t, log, days, monthStart, monthEnd, todayIso, onToggle }) {
                         <span className="month-dose-icon" aria-hidden="true"><MedIcon type={s.icon} size={12} color="var(--ink-2)" /></span>
                         <span className="month-dose-time">{formatTime12(s.hm).replace(":00","")}</span>
                         {given && <span className="month-dose-check" data-check-pill=""><IconCheck size={9} stroke="white" /></span>}
+                        {t.foodBoxes && <span className="print-only dose-food">Food:</span>}
                       </button>
                     );
                   })}
