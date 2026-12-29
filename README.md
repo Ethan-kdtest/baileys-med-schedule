@@ -21,8 +21,8 @@ All views print on US Letter paper, portrait or landscape.
 Where the browser blocks the print window, Print downloads a printable HTML copy instead.
 
 ## Data
-The page always opens with a sample: Bailey's profile and medications with a randomly generated
-dose history. It stores nothing in the browser.
+The page always opens with a sample: Bailey's profile, medications and instructions with a randomly
+generated dose history. It stores nothing in the browser.
 
 1. Choose **Import history** and pick your history file.
 2. Log doses or change settings.
