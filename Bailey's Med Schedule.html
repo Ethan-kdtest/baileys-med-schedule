@@ -602,7 +602,7 @@
     body[data-orient="landscape"] .cps-page { height: 7.75in; }
     body[data-orient="landscape"] .cps-heads, body[data-orient="landscape"] .cps-days { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
     body[data-orient="landscape"] .cps-heads > :nth-child(2) { display: grid; }
-    body[data-orient="landscape"] .cps-days { grid-template-rows: repeat(var(--rows-l), minmax(0, 1fr)); }
+    body[data-orient="landscape"] .cps-days { grid-template-rows: repeat(var(--rows-l), minmax(0, 1fr)); grid-auto-flow: column; }
   }
 </style>
 
