@@ -1739,7 +1739,8 @@ function CustomPrintSheet({ t, log, days }) {
                         <b className="cps-icon"><MedIcon type={((t.medicines || []).find((m) => m.id === s.medId) || {}).icon || "capsule"} size={11} /></b>
                         {t.foodBoxes && <em className="cps-name">{medNameFor(s, t)}</em>}
                         <span className="cps-time">{formatTime12(scheduledHMFor(s, t))}</span>
-                        <i>{given ? "✓ " + formatTime12(dose.at || scheduledHMFor(s, t)) : ""}</i>
+                        <i>{given && <><span className="cps-tick">✓ </span>{formatTime12(dose.at || scheduledHMFor(s, t))}</>}</i>
+                        {t.foodBoxes && <span className="cps-check">{given ? "✓" : ""}</span>}
                         </span>
                         {t.foodBoxes && <span className="cps-food">Food:</span>}
                       </span>

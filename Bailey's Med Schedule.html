@@ -333,12 +333,26 @@
 
     html body[data-view="month"][data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .month-dose::after { width: 8px !important; height: 8px !important; box-sizing: border-box; }
 
-    /* Landscape custom range: large icon, with the name above the time so neither is cut off */
-    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top { display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 5px; row-gap: 2px; }
-    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-icon { grid-row: 1 / 3; }
-    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 22px; height: 22px; }
-    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top i { margin-left: 0; }
-    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-top i:empty { display: none; }
+    /* Custom range box: name on top, then icon, time and a square to tick by pen, then "Food:" */
+    html .cps-check { display: none; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-line { column-gap: 5px; }
+    html body[data-orient="landscape"] .app[data-food-rows]:not([data-dense]) .cps-days { grid-template-rows: repeat(var(--rows-l), minmax(0, 52px)); row-gap: 5px !important; }
+    html body[data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .cps-days { grid-template-rows: repeat(var(--rows-p), minmax(0, 46px)); }
+    html body .app[data-food-rows]:not([data-dense]) .cps-box { gap: 1px; padding: 2px 3px 0; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-top { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 2px; row-gap: 0; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-name { grid-column: 1 / -1; grid-row: 1; line-height: 1.15; font-weight: 600; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-icon { grid-column: 1; grid-row: 2; }
+    html body[data-orient] .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 18px; height: 18px; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-time,
+    html body .app[data-food-rows]:not([data-dense]) .cps-top i { grid-column: 2; grid-row: 2; margin-left: 0; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-top i:empty,
+    html body .app[data-food-rows]:not([data-dense]) .cps-tick { display: none; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-check { grid-column: 3; grid-row: 2; justify-self: end; display: flex; align-items: center; justify-content: center; box-sizing: border-box; width: 14px; height: 14px; border: 1px solid #555; border-radius: 2px; background: white; font-size: 11px; }
+    html body .app[data-food-rows]:not([data-dense]) .cps-food { flex: 1; display: flex; align-items: center; }
+    html body[data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .cps-days { row-gap: 2px !important; }
+    html body[data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .cps-box { gap: 0; padding: 1px 5px 0; }
+    html body[data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .cps-top { column-gap: 5px; }
+    html body[data-orient="portrait"] .app[data-food-rows]:not([data-dense]) .cps-icon svg { width: 16px; height: 16px; }
     /* Week: a late dose's given time sits at the end of the "Food:" line */
     html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .day-row [data-time-sched] { display: none !important; }
     html body[data-view="week"] .app[data-food-rows]:not([data-dense]) .print-food[data-given-at]::after { content: attr(data-given-at); float: right; }
