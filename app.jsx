@@ -20,6 +20,7 @@ const TWEAK_DEFAULTS = /*EDITMODE-BEGIN*/{
   "showWithFood": true,
   "theme": "cream",
   "minimalPrint": true,
+  "foodBoxes": true,
   "view": "week",
   "customStart": "",
   "customEnd": ""
@@ -78,6 +79,8 @@ const medColorProps = (color) => {
 };
 function MedIcon({ type, size = 18, color = "currentColor" }) {
   const s = size;
+  // Unique per icon: a shared id breaks when the first icon using it is hidden.
+  const clipId = "cap-" + React.useId().replace(/:/g, "");
   if (type === "pill") {
     // White round tablet with score line, soft pink edge
     return (
@@ -111,11 +114,11 @@ function MedIcon({ type, size = 18, color = "currentColor" }) {
   return (
     <svg width={s} height={s} viewBox="0 0 24 24" aria-hidden="true">
       <defs>
-        <clipPath id={`cap-${size}`}>
+        <clipPath id={clipId}>
           <rect x="2" y="9" width="20" height="6" rx="3" transform="rotate(-30 12 12)" />
         </clipPath>
       </defs>
-      <g clipPath={`url(#cap-${size})`}>
+      <g clipPath={`url(#${clipId})`}>
         <rect x="-2" y="0" width="14" height="24" fill="#fafafa" />
         <rect x="12" y="0" width="14" height="24" fill="#ef7a3a" />
       </g>
@@ -1133,6 +1136,7 @@ function DoseCell({ date, slot, t, state, onToggle, onSetTime }) {
           </button>
         </div>
       )}
+      {t.foodBoxes && <div className="print-only print-food" />}
     </div>
   );
 }
@@ -1342,7 +1346,7 @@ function App() {
   };
 
   return (
-    <div className="app" data-dense={((n) => n > 12 ? "max" : n > 6 ? "" : undefined)(slotsFromTweaks(t).length)}>
+    <div className="app" data-food-rows={t.foodBoxes ? "" : undefined} data-dense={((n) => n > 12 ? "max" : n > 6 ? "" : undefined)(slotsFromTweaks(t).length)}>
       <Header
         t={t} setTweak={setTweak}
         view={view} start={start} end={end}
@@ -1422,6 +1426,7 @@ function App() {
         {settingsTab === "settings" && <>
         <TweakSection label="Print">
           <TweakToggle label="Minimal print" value={t.minimalPrint} onChange={(v) => setTweak("minimalPrint", v)} />
+          <TweakToggle label="Food boxes" value={t.foodBoxes} onChange={(v) => setTweak("foodBoxes", v)} />
         </TweakSection>
         <TweakSection label="View">
           <TweakRadio
@@ -1694,11 +1699,12 @@ function App() {
 }
 
 // Print-only layout for a custom date range: equal boxes that fill the sheet.
-// Portrait puts one day on each line, landscape two. Up to 62 days per page;
-// longer ranges are split evenly, with the same box size on every page.
+// Portrait puts one day on each line, landscape two. Up to 62 days per page,
+// or 31 with food boxes so there is room to write; longer ranges are split
+// evenly, with the same box size on every page.
 function CustomPrintSheet({ t, log, days }) {
   const slots = slotsFromTweaks(t);
-  const pageCount = Math.max(1, Math.ceil(days.length / 62));
+  const pageCount = Math.max(1, Math.ceil(days.length / (t.foodBoxes ? 31 : 62)));
   const perPage = Math.ceil(days.length / pageCount);
   const pages = Array.from({ length: pageCount }, (_, i) => days.slice(i * perPage, (i + 1) * perPage));
   const size = { "--rows-p": perPage, "--rows-l": Math.ceil(perPage / 2), "--doses": slots.length || 1 };
@@ -1722,7 +1728,7 @@ function CustomPrintSheet({ t, log, days }) {
             {page.map((d) => {
               const state = log[isoDay(d)] || {};
               return (
-                <div className="cps-line" key={isoDay(d)}>
+                <div className="cps-line" data-food={t.foodBoxes ? "" : undefined} key={isoDay(d)}>
                   <span className="cps-date">{dow[d.getDay()]} {MONTHS_SHORT[d.getMonth()]} {d.getDate()}</span>
                   {slots.map((s) => {
                     const dose = state[s.id];
@@ -1735,6 +1741,8 @@ function CustomPrintSheet({ t, log, days }) {
                       </span>
                     );
                   })}
+                  {t.foodBoxes && <span className="cps-food-label">Food</span>}
+                  {t.foodBoxes && slots.map((s) => <span className="cps-food" key={s.id + "-food"} />)}
                 </div>
               );
             })}
@@ -1832,6 +1840,7 @@ function MonthView({ t, log, days, monthStart, monthEnd, todayIso, onToggle }) {
                       </button>
                     );
                   })}
+                  {t.foodBoxes && <div className="print-only month-food">Food</div>}
                 </div>
               )}
             </div>
