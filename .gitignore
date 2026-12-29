@@ -1,0 +1,20 @@
+# Private data: history exports contain patient details, photo and dose logs
+*med-history*.json
+
+# Printable copies saved by the app (can include logged doses)
+schedule-*-portrait*.html
+schedule-*-landscape*.html
+
+# Archives and backups
+*.zip
+
+# Credentials and local settings
+.env
+.env.*
+*.pem
+*.key
+.claude/settings.local.json
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Bailey's Medication — Weekly Log</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300..600;1,6..72,300..500&family=Hanken+Grotesk:wght@300..700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<style>
+  :root {
+    --bg:        oklch(0.972 0.012 82);
+    --bg-2:      oklch(0.955 0.014 80);
+    --card:      oklch(0.992 0.008 82);
+    --ink:       oklch(0.22 0.015 60);
+    --ink-2:     oklch(0.42 0.012 60);
+    --ink-3:     oklch(0.62 0.010 60);
+    --line:      oklch(0.88 0.012 75);
+    --line-2:    oklch(0.93 0.010 75);
+
+    --sage:      oklch(0.58 0.07 148);
+    --sage-bg:   oklch(0.93 0.045 148);
+    --sage-line: oklch(0.78 0.06 148);
+
+    --amber:     oklch(0.62 0.13 65);
+    --amber-bg:  oklch(0.94 0.055 75);
+    --amber-line:oklch(0.82 0.08 70);
+
+    --rose:      oklch(0.58 0.12 25);
+    --rose-bg:   oklch(0.95 0.04 30);
+
+    --serif: "Newsreader", ui-serif, Georgia, serif;
+    --sans:  "Hanken Grotesk", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    --mono:  "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 18px;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+    min-height: 100vh;
+  }
+  ::selection { background: var(--amber-bg); }
+  button { font-family: inherit; }
+
+  /* Soft tinted gradient — driven by theme vars so it shifts with palette */
+  body::before {
+    content: "";
+    position: fixed; inset: 0;
+    pointer-events: none; z-index: 0;
+    background-image:
+      radial-gradient(1200px 600px at 8% -10%, var(--tint-1), transparent 60%),
+      radial-gradient(900px 500px at 105% 110%, var(--tint-2), transparent 60%);
+  }
+  body.no-tint::before { display: none; }
+
+  /* Custom-months: shown in normal view too, as 2 readable columns */
+  .custom-months-grid {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 28px;
+    align-items: start;
+  }
+  /* On screen in custom view, use a tighter day-row layout so both months fit */
+  body[data-view="custom"] .custom-months-grid .day-row {
+    padding: 8px 10px;
+  }
+  body[data-view="custom"] .custom-months-grid [data-notes-col],
+  body[data-view="custom"] .custom-months-grid [data-add-note] {
+    display: none;
+  }
+  body[data-view="custom"] .custom-months-grid .day-row > :first-child {
+    min-width: 70px;
+  }
+  .custom-month-head {
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 10px; margin-bottom: 10px;
+  }
+  @media (max-width: 760px) {
+    .custom-months-grid { grid-template-columns: 1fr; }
+  }
+
+  [data-custom-print] { display: none; }
+  .app { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 36px 36px 80px; }
+
+  /* ── Month calendar grid ───────────────────────────────────────────── */
+  .month-grid { width: 100%; }
+  .month-dow {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 4px; margin-bottom: 6px;
+  }
+  .month-dow-cell {
+    font-family: var(--mono); font-size: 10px; letter-spacing: 0.08em;
+    text-transform: uppercase; color: var(--ink-3); padding: 0 6px;
+  }
+  .month-cells {
+    display: grid; grid-template-columns: repeat(7, 1fr);
+    gap: 4px;
+    border: 1px solid var(--line-2); border-radius: var(--r-md);
+    overflow: hidden; background: var(--line-2);
+  }
+  .month-cell {
+    background: var(--card); padding: 6px 8px;
+    min-height: 110px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .month-cell.out { background: var(--bg-2); opacity: 0.5; }
+  .month-cell.today {
+    background: var(--amber-bg);
+    box-shadow: inset 0 0 0 1px var(--amber-line);
+  }
+  .month-cell-num {
+    font-family: var(--serif); font-size: 18px; font-weight: 400;
+    color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums;
+  }
+  .month-doses {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 3px;
+    margin-top: auto;
+  }
+  .month-dose {
+    appearance: none; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 4px; padding: 3px 5px;
+    border: 1px solid var(--line); border-radius: 5px;
+    background: var(--card); color: var(--ink-2);
+    font-family: var(--mono); font-size: 9px; line-height: 1;
+    min-height: 18px;
+  }
+  .month-dose.on { background: var(--sage-bg); border-color: var(--sage-line); color: var(--ink); }
+  .month-dose-time { font-variant-numeric: tabular-nums; white-space: nowrap; margin-right: auto; }
+  .month-dose-icon { display: inline-flex; flex-shrink: 0; }
+  .month-dose-check {
+    width: 12px; height: 12px; border-radius: 999px;
+    background: var(--sage); display: inline-grid; place-items: center; flex-shrink: 0;
+  }
+
+  @media print {
+    body { background: white !important; }
+    body::before { display: none; }
+    .app { padding: 12px; max-width: 100%; }
+    .no-print { display: none !important; }
+    .day-row { break-inside: avoid; }
+
+    /* ── Month one-page-fit ──────────────────────────────────────────── */
+    @page { size: letter portrait; margin: 0.4in; }
+    body[data-view="month"] .app { padding: 0; }
+    body[data-view="month"] .month-cells {
+      grid-template-rows: repeat(auto-fill, minmax(0, 1fr));
+      gap: 1px; background: #999; border: 1px solid #999;
+    }
+    body[data-view="month"] .month-cell { min-height: 0; padding: 4px 6px; gap: 3px; }
+    body[data-view="month"] .month-cell-num { font-size: 13px; }
+    body[data-view="month"] .month-doses { gap: 2px; }
+    body[data-view="month"] .month-dose { font-size: 8px; padding: 2px 3px; min-height: 14px; }
+    body[data-view="month"] [data-progress-row] { display: none !important; }
+
+    /* ── Custom range: 2 months side-by-side on one portrait sheet ──── */
+    body[data-view="custom"] .app { padding: 0; }
+    body[data-view="custom"] [data-schedule-card] { display: none !important; }
+    body[data-view="custom"] [data-progress-row] { display: none !important; }
+    body[data-view="custom"] [data-food-tip] { display: none !important; }
+
+    body[data-view="custom"] [data-custom-months-grid] {
+      display: grid !important;
+      grid-template-columns: 1fr 1fr !important;
+      gap: 14px !important;
+      align-items: start;
+    }
+    body[data-view="custom"] [data-custom-month] {
+      break-inside: avoid;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    body[data-view="custom"] .custom-month-head {
+      border-bottom: 1px solid #999;
+      padding-bottom: 4px; margin-bottom: 4px;
+    }
+    body[data-view="custom"] .custom-month-head h3 { font-size: 14px !important; }
+    body[data-view="custom"] .custom-month-head div:first-child { font-size: 8px !important; }
+
+    body[data-view="custom"] .day-row {
+      break-inside: avoid;
+      display: grid !important;
+      grid-template-columns: 56px 1fr !important;
+      gap: 4px !important;
+      padding: 2px 3px !important;
+      margin: 0 !important;
+      border: none !important;
+      border-bottom: 1px solid #ddd !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      min-height: 0 !important;
+    }
+    body[data-view="custom"] .day-row > * { padding: 0 !important; margin: 0 !important; }
+    body[data-view="custom"] [data-today-pip],
+    body[data-view="custom"] [data-time-sched],
+    body[data-view="custom"] [data-due-tag],
+    body[data-view="custom"] [data-missed-tag],
+    body[data-view="custom"] [data-future-tag],
+    body[data-view="custom"] [data-notes-col],
+    body[data-view="custom"] [data-add-note],
+    body[data-view="custom"] [data-note-row] { display: none !important; }
+    body[data-view="custom"] [data-dose-cell],
+    body[data-view="custom"] [data-cell-given],
+    body[data-view="custom"] [data-cell-due] {
+      padding: 1px 2px !important;
+      min-height: 12px !important;
+      font-size: 7.5px !important;
+    }
+    body[data-view="custom"] [data-time-main] { font-size: 8px !important; }
+    body[data-view="custom"] [data-check-pill] { width: 8px !important; height: 8px !important; }
+
+    /* ── Week view: fit week + patient banner + daily schedule on one page ── */
+    body[data-view="week"] .app { padding: 0; }
+    body[data-view="week"] [data-progress-row] { margin-top: 6px !important; margin-bottom: 6px !important; }
+    body[data-view="week"] [data-progress-row] .pb-track { height: 4px !important; }
+    body[data-view="week"] [data-schedule-card] {
+      padding: 8px 10px !important;
+      margin-bottom: 8px !important;
+      border-radius: 6px !important;
+    }
+    body[data-view="week"] [data-schedule-card] h2 { font-size: 14px !important; margin: 2px 0 0 !important; }
+    body[data-view="week"] [data-schedule-card] [data-eyebrow],
+    body[data-view="week"] [data-schedule-card] > div:first-child > div > div:first-child { font-size: 8px !important; }
+    body[data-view="week"] [data-schedule-card] [data-food-tip],
+    body[data-view="week"] [data-schedule-card] [data-diagnosis],
+    body[data-view="week"] [data-schedule-card] [data-health-problems],
+    body[data-view="week"] [data-schedule-card] [data-special-needs] {
+      padding: 4px 8px !important;
+      font-size: 9px !important;
+      line-height: 1.3 !important;
+      border-radius: 6px !important;
+    }
+    body[data-view="week"] [data-schedule-card] [data-stats] {
+      margin-top: 6px !important; padding-top: 6px !important;
+      gap: 4px !important; font-size: 9px !important;
+    }
+    body[data-view="week"] [data-schedule-card] [data-stats] > div { font-size: 9px !important; }
+    body[data-view="week"] .day-row {
+      break-inside: avoid;
+      padding: 3px 6px !important;
+      margin: 0 !important;
+      border-bottom: 1px solid #ddd !important;
+      border-top: none !important;
+      border-left: none !important;
+      border-right: none !important;
+      border-radius: 0 !important;
+      background: transparent !important;
+      box-shadow: none !important;
+      min-height: 0 !important;
+      gap: 4px !important;
+    }
+    body[data-view="week"] .day-row > * { padding: 0 !important; }
+    body[data-view="week"] [data-notes-col],
+    body[data-view="week"] [data-add-note],
+    body[data-view="week"] [data-note-row] { display: none !important; }
+    body[data-view="week"] [data-dose-cell] {
+      padding: 2px 4px !important;
+      min-height: 16px !important;
+      font-size: 9px !important;
+    }
+    body[data-view="week"] [data-time-main] { font-size: 10px !important; }
+    body[data-view="week"] [data-time-sched] { font-size: 8px !important; }
+    body[data-view="week"] [data-check-pill] { width: 9px !important; height: 9px !important; }
+    body[data-view="week"] [data-due-tag],
+    body[data-view="week"] [data-missed-tag],
+    body[data-view="week"] [data-future-tag] { font-size: 7px !important; padding: 0 3px !important; }
+    body[data-view="week"] header,
+    body[data-view="week"] [data-patient-banner] {
+      margin-bottom: 6px !important;
+      padding: 4px 8px !important;
+      font-size: 10px !important;
+    }
+    body[data-view="week"] [data-patient-banner] { line-height: 1.3 !important; }
+
+    /* Minimal print = paper tracker for sharpie/pen */
+    body.minimal-print [data-tinted] { background: transparent !important; box-shadow: none !important; }
+    body.minimal-print .paw-mark,
+    body.minimal-print [data-progress-row],
+    body.minimal-print [data-eyebrow],
+    body.minimal-print [data-food-tip],
+    body.minimal-print [data-today-pip],
+    body.minimal-print [data-check-pill],
+    body.minimal-print [data-time-sched],
+    body.minimal-print [data-due-tag],
+    body.minimal-print [data-missed-tag],
+    body.minimal-print [data-future-tag] { display: none !important; }
+
+    body.minimal-print [data-today-row] {
+      background: transparent !important;
+      border: none !important;
+      padding: 14px 4px !important;
+      margin: 0 !important;
+    }
+    body.minimal-print [data-cell-given],
+    body.minimal-print [data-cell-due],
+    body.minimal-print [data-dose-cell] {
+      background: transparent !important;
+      border: 1px solid #999 !important;
+      box-shadow: none !important;
+      color: #111 !important;
+    }
+    body.minimal-print [data-time-main] { color: #111 !important; }
+    body.minimal-print .month-cell.today { background: transparent !important; box-shadow: none !important; }
+    body.minimal-print .month-cell.out { opacity: 0.4; }
+    body.minimal-print .month-dose.on {
+      background: transparent !important; border-color: #999 !important; color: #111 !important;
+    }
+
+    .print-checkbox { display: none; }
+    body.minimal-print .print-checkbox {
+      display: inline-block;
+      width: 18px; height: 18px;
+      border: 1.5px solid #222;
+      border-radius: 3px;
+      flex-shrink: 0;
+      margin-left: auto;
+    }
+    body.minimal-print [data-time-row] { justify-content: space-between !important; }
+
+    /* ── Print: one line per day (week + custom, portrait) ──────────── */
+    body { min-height: 0 !important; }
+    body[data-view="week"] [data-col-head] { grid-template-columns: 92px 1fr !important; gap: 8px !important; padding: 0 6px 3px !important; }
+    body[data-view="week"] [data-col-head] > div:last-child { display: none !important; }
+    body[data-view="week"] [data-days-wrap],
+    body[data-view="custom"] [data-days-wrap] { gap: 0 !important; }
+    body[data-view="week"] .day-row { display: grid !important; grid-template-columns: 92px 1fr !important; align-items: center !important; gap: 8px !important; }
+    body[data-view="custom"] .day-row { grid-template-columns: 50px 1fr !important; align-items: center !important; }
+    body[data-view="week"] .day-row > :first-child,
+    body[data-view="custom"] .day-row > :first-child { flex-direction: row !important; align-items: baseline; gap: 4px !important; min-width: 0 !important; white-space: nowrap; }
+    body[data-view="week"] .day-row > :first-child > div:not([data-today-pip]):not(:last-child),
+    body[data-view="custom"] .day-row > :first-child > div:not([data-today-pip]):not(:last-child) { width: 3ch; overflow: hidden; font-family: var(--mono); font-size: 9px !important; }
+    body[data-view="week"] .day-row > :first-child span { font-size: 11px !important; margin-left: 0 !important; margin-right: 3px; }
+    body[data-view="custom"] .day-row > :first-child span { font-size: 9px !important; margin-left: 0 !important; margin-right: 2px; }
+    body[data-view="custom"] .day-row > :first-child span + span { display: none; }
+    body[data-view="week"] .day-row > :nth-child(2),
+    body[data-view="custom"] .day-row > :nth-child(2) { gap: 3px !important; }
+    body[data-view="week"] .day-row [data-dose-cell],
+    body[data-view="custom"] .day-row [data-dose-cell] { flex-direction: row !important; align-items: center !important; flex-wrap: nowrap !important; gap: 3px !important; height: auto !important; white-space: nowrap; overflow: hidden; border-radius: 4px !important; }
+    body[data-view="week"] .day-row [data-dose-cell] > div:first-child { gap: 3px !important; font-size: 9px !important; min-width: 0; overflow: hidden; }
+    body[data-view="week"] .day-row [data-dose-cell] svg { width: 10px; height: 10px; }
+    body[data-view="custom"] .day-row [data-dose-cell] > div:first-child { display: none !important; }
+    body[data-view="week"] .day-row [data-time-row],
+    body[data-view="custom"] .day-row [data-time-row] { flex: 1; flex-wrap: nowrap !important; align-items: center !important; justify-content: flex-end; gap: 3px !important; }
+    body[data-view="week"] [data-time-variance],
+    body[data-view="custom"] [data-time-variance],
+    body[data-view="week"] .day-row [data-due-tag],
+    body[data-view="week"] .day-row [data-missed-tag],
+    body[data-view="week"] .day-row [data-future-tag] { display: none !important; }
+    body[data-view="week"] .print-checkbox { width: 10px !important; height: 10px !important; margin-left: 2px !important; }
+    body[data-view="custom"] .print-checkbox { width: 8px !important; height: 8px !important; margin-left: 1px !important; border-width: 1px !important; }
+
+    body[data-view="week"] .day-row[data-today-row] { padding: 3px 6px !important; margin: 0 !important; border-radius: 0 !important; }
+    body[data-view="custom"] .day-row[data-today-row] { padding: 2px 3px !important; margin: 0 !important; border-radius: 0 !important; }
+
+    /* ── Month: calendar fills the sheet ───────────────── */
+    body[data-view="month"] .app { height: 10.2in; display: flex; flex-direction: column; overflow: hidden; padding: 0 2px !important; }
+    body[data-view="month"] header { margin: 0 0 8px !important; padding: 0 !important; }
+    body[data-view="month"] .month-grid { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    body[data-view="month"] .month-cells { flex: 1; min-height: 0; grid-template-rows: none; grid-auto-rows: minmax(0, 1fr); gap: 2px; }
+    body[data-view="month"] .month-dow-cell { font-size: 12px; }
+    body[data-view="month"] .month-cell { padding: 5px 7px; overflow: hidden; }
+    body[data-view="month"] .month-cell[data-tinted] { background: white !important; }
+    body[data-view="month"] .month-cell-num { font-size: 18px; }
+    body[data-view="month"] .month-doses { gap: 3px; }
+    body[data-view="month"] .month-dose { font-size: 10px; padding: 2px 4px; min-height: 26px; white-space: nowrap; }
+    body[data-view="month"].minimal-print .month-dose::after { content: ""; width: 10px; height: 10px; border: 1px solid #222; border-radius: 2px; flex-shrink: 0; }
+    body[data-view="month"] .month-dose.on::after { content: none !important; }
+    body[data-view="month"] .month-dose.on [data-check-pill] { display: inline-grid !important; background: #222; }
+
+    body[data-view="month"][data-orient="landscape"] .app { height: 7.7in; }
+    body[data-view="month"] .month-dose { gap: 2px; }
+    body[data-view="month"]:not([data-orient="landscape"]) .month-doses { grid-template-columns: 1fr; }
+    body[data-view="month"][data-orient="landscape"] .month-dose { font-size: 9px; padding: 2px; }
+    body[data-view="month"][data-orient="landscape"] .month-dose-icon svg,
+    body[data-view="month"][data-orient="landscape"].minimal-print .month-dose::after,
+    body[data-view="month"][data-orient="landscape"] .month-dose [data-check-pill] { width: 9px !important; height: 9px !important; flex-shrink: 0; }
+
+    /* ── Custom range: equal boxes filling the sheet ────────────────── */
+    body[data-view="custom"] .app { max-width: none; margin: 0; padding: 0; }
+    body[data-view="custom"] .app > :not([data-custom-print]) { display: none !important; }
+    body[data-view="custom"] [data-custom-print] { display: block; color: #111; }
+    .cps-page { height: 10.25in; display: flex; flex-direction: column; gap: 4px; overflow: hidden; break-inside: avoid; }
+    .cps-page + .cps-page { break-before: page; }
+    .cps-title { display: flex; justify-content: space-between; align-items: baseline; font-family: var(--serif); font-size: 15px; border-bottom: 1px solid #222; }
+    .cps-heads, .cps-days { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 14px; }
+    .cps-heads > :nth-child(2) { display: none; }
+    .cps-days { flex: 1; min-height: 0; grid-template-rows: repeat(var(--rows-p), minmax(0, 1fr)); row-gap: 1px; }
+    .cps-line { display: grid; grid-template-columns: 68px repeat(var(--doses), minmax(0, 1fr)); gap: 2px; min-height: 0; }
+    .cps-line > * { overflow: hidden; white-space: nowrap; min-width: 0; }
+    .cps-head { font-family: var(--mono); font-size: 8px; text-transform: uppercase; }
+    .cps-date { display: flex; align-items: center; font-size: 9px; font-weight: 600; }
+    .cps-box { display: flex; align-items: center; justify-content: space-between; border: 1px solid #555; border-radius: 3px; padding: 0 4px; font-size: 9px; line-height: 1; }
+    .cps-box i { font-style: normal; }
+    body[data-orient="landscape"] .cps-page { height: 7.75in; }
+    body[data-orient="landscape"] .cps-heads, body[data-orient="landscape"] .cps-days { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    body[data-orient="landscape"] .cps-heads > :nth-child(2) { display: grid; }
+    body[data-orient="landscape"] .cps-days { grid-template-rows: repeat(var(--rows-l), minmax(0, 1fr)); }
+  }
+</style>
+
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body style="background-color: rgb(229, 233, 228); font-size: 20px">
+<template id="__bundler_thumbnail" data-bg-color="#f3ede4">
+  <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1200" height="800" fill="#f3ede4"/>
+    <g transform="translate(600 400)" fill="#3a2f24">
+      <circle cx="-90" cy="-50" r="42"/>
+      <circle cx="90" cy="-50" r="42"/>
+      <circle cx="-160" cy="40" r="34"/>
+      <circle cx="160" cy="40" r="34"/>
+      <ellipse cx="0" cy="80" rx="120" ry="90"/>
+    </g>
+  </svg>
+</template>
+  <div id="root"></div>
+
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="app.jsx"></script>
+</body>
+</html>
