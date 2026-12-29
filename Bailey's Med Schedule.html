@@ -90,6 +90,40 @@
   [data-custom-print] { display: none; }
   .app { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 36px 36px 80px; }
 
+  /* Custom view on screen: both months fit side by side without sideways
+     scrolling. Dates are narrow, doses wrap, notes sit under the doses. */
+  @media screen {
+    body[data-view="custom"] .app { max-width: 1720px; }
+    body[data-view="custom"] .custom-months-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body[data-view="custom"] .custom-month:only-child { grid-column: 1 / -1; }
+    body[data-view="custom"] .day-row {
+      grid-template-columns: 74px minmax(0, 1fr) !important;
+      gap: 6px 10px !important;
+      margin-left: 0 !important; margin-right: 0 !important;
+    }
+    body[data-view="custom"] .day-row > :first-child { min-width: 0 !important; padding-left: 0 !important; }
+    body[data-view="custom"] .day-row > :nth-child(2) {
+      grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)) !important;
+      gap: 6px !important;
+    }
+    body[data-view="custom"] .day-row > :nth-child(3) { grid-column: 2; }
+    body[data-view="custom"] [data-dose-cell] { padding: 8px !important; }
+    body[data-view="custom"] [data-dose-cell] > :first-child { gap: 5px !important; }
+    body[data-view="custom"] [data-dose-cell] > :first-child span { min-width: 0; overflow-wrap: anywhere; }
+    body[data-view="custom"] [data-time-row] { gap: 4px !important; }
+    body[data-view="custom"] [data-time-main] { font-size: 16px !important; white-space: nowrap; }
+    body[data-view="custom"] .day-row > :nth-child(2) > :nth-last-child(-n+2) [data-dose-cell] + div { left: auto !important; right: 0; }
+  }
+  @media screen and (max-width: 900px) {
+    .app { padding: 24px 16px 60px; }
+    .app-header { grid-template-columns: minmax(0, 1fr) !important; }
+    .app-header > .no-print { justify-content: flex-start !important; }
+    [data-schedule-grid] { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  }
+  @media screen and (max-width: 760px) {
+    body[data-view="custom"] .custom-months-grid { grid-template-columns: minmax(0, 1fr); }
+  }
+
   /* ── Month calendar grid ───────────────────────────────────────────── */
   .month-grid { width: 100%; }
   .month-dow {

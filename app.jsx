@@ -674,7 +674,7 @@ function Header({ t, setTweak, view, start, end, totals, onPrev, onNext, onToday
     : view === "custom" ? "Custom-range medication log"
     : "Weekly medication log";
   return (
-    <header style={hd.wrap}>
+    <header style={hd.wrap} className="app-header">
       <div style={hd.left}>
         <div style={hd.markWrap} aria-hidden="true" className="paw-mark">
           <IconPaw size={28} />
@@ -887,7 +887,7 @@ function ScheduleCard({ t, log }) {
           </div>
         )}
       </div>
-      <div style={sc.grid}>
+      <div style={sc.grid} data-schedule-grid="">
         {rows.map((r, i) => (
           <div key={i} style={sc.slot} data-tinted="">
             <div style={sc.slotTime}>{formatTime12(r.time)}</div>
@@ -1862,7 +1862,7 @@ function Footer({ setLog, onExport, onImport, unsaved }) {
 const hd = {
   wrap: {
     display: "grid",
-    gridTemplateColumns: "1fr auto",
+    gridTemplateColumns: "auto minmax(0, 1fr)",
     gridTemplateRows: "auto auto",
     rowGap: 22, columnGap: 24,
     alignItems: "center",
@@ -1888,8 +1888,9 @@ const hd = {
     fontFamily: "var(--serif)",
     fontSize: 38, fontWeight: 500, lineHeight: 1.05,
     letterSpacing: "-0.01em",
+    whiteSpace: "nowrap",
   },
-  right: { display: "flex", gap: 10, alignItems: "center" },
+  right: { display: "flex", flexWrap: "wrap", justifyContent: "flex-end", gap: 10, alignItems: "center" },
   weekNav: {
     display: "flex", alignItems: "center", gap: 6,
     background: "var(--card)",
